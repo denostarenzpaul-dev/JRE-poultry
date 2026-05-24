@@ -1,29 +1,35 @@
 import { useState, useEffect } from "react";
 
 const COLORS = {
-  bg: "#1a1a1a",
-  surface: "#242424",
-  card: "#2e2e2e",
-  border: "#3a3a3a",
-  accent: "#4caf50",
-  accentDark: "#2e7d32",
-  accentLight: "#81c784",
-  gold: "#ffc107",
-  red: "#ef5350",
-  text: "#e8e8e8",
-  muted: "#888888",
-  white: "#f5f5f5",
+  bg: "#ffffff",
+  surface: "#ffffff",
+  card: "#ffffff",
+  border: "#c8c8c8",
+  headerBg: "#ffffff",
+  accent: "#1565c0",
+  accentLight: "#e3f2fd",
+  accentMid: "#1976d2",
+  gold: "#1565c0",
+  goldBg: "#e3f2fd",
+  red: "#c62828",
+  redBg: "#fdecea",
+  blue: "#1565c0",
+  blueBg: "#e3f2fd",
+  text: "#1f2328",
+  muted: "#656d76",
+  white: "#ffffff",
+  rowAlt: "#ffffff",
 };
 
 const STYLE = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Calibri:wght@400;600;700&family=Carlito:wght@400;700&display=swap');
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:${COLORS.bg}; color:${COLORS.text}; font-family:'Inter',sans-serif; }
+  body { background:#ffffff; color:${COLORS.text}; font-family:'Carlito','Calibri',Arial,sans-serif; }
   ::-webkit-scrollbar { width:6px; }
   ::-webkit-scrollbar-track { background:${COLORS.bg}; }
   ::-webkit-scrollbar-thumb { background:${COLORS.border}; border-radius:3px; }
-  input, select { font-family:'Inter',sans-serif; outline:none; }
-  .num { font-family:'Times New Roman', Times, serif; font-style:normal; }
+  input, select { font-family:'Carlito','Calibri',Arial,sans-serif; outline:none; }
+  .num { font-variant-numeric: tabular-nums; }
 `;
 
 const INIT_INVENTORY = [
@@ -47,12 +53,9 @@ const INIT_TRANSACTIONS = [
   { id:5, date:"2026-05-02", type:"stock-out", itemId:2, itemName:"Layer Chicken", qty:10, price:220, total:2200, note:"Sold to buyer" },
 ];
 
-// ─── LOCALSTORAGE HELPERS ──────────────────────────────────────
 function loadStorage(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch { return fallback; }
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch { return fallback; }
 }
 function saveStorage(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
@@ -65,27 +68,38 @@ const today = () => new Date().toISOString().slice(0,10);
 const CATS = ["Chicken","Egg","Feeds","Vitamins","Cages","Equipment"];
 
 // ─── COMPONENTS ────────────────────────────────────────────────
+
 function Badge({ label, color }) {
+  const styles = {
+    IN:  { bg: COLORS.accentLight, color: COLORS.accent,  border: "#90caf9" },
+    OUT: { bg: COLORS.goldBg,      color: COLORS.gold,    border: "#90caf9" },
+    "STOCK IN":  { bg: COLORS.accentLight, color: COLORS.accent, border: "#90caf9" },
+    "STOCK OUT": { bg: COLORS.goldBg,      color: COLORS.gold,   border: "#90caf9" },
+    "LOW STOCK": { bg: COLORS.redBg,  color: COLORS.red,   border: "#ef9a9a" },
+    OK:          { bg: COLORS.accentLight, color: COLORS.accent, border: "#90caf9" },
+  };
+  const s = styles[label] || { bg: COLORS.headerBg, color: COLORS.muted, border: COLORS.border };
   return (
     <span style={{
-      background: color + "22", color, border:`1px solid ${color}44`,
-      borderRadius:4, padding:"2px 8px", fontSize:11, fontWeight:600,
-      fontFamily:"'Space Grotesk',sans-serif", letterSpacing:1,
+      background: s.bg, color: s.color,
+      border: `1px solid ${s.border}`,
+      padding: "2px 8px", fontSize: 11, fontWeight: 700,
+      fontFamily: "'Carlito','Calibri',Arial,sans-serif", letterSpacing: 0.5,
     }}>{label}</span>
   );
 }
 
-function StatCard({ icon, label, value, sub, color="#4caf50" }) {
+function StatCard({ label, value, sub, color = COLORS.accent }) {
   return (
     <div style={{
-      background:COLORS.card, border:`1px solid ${COLORS.border}`,
-      borderRadius:12, padding:"20px 24px", flex:1, minWidth:160,
-      borderLeft:`3px solid ${color}`,
+      background: COLORS.white,
+      border: `1px solid ${COLORS.border}`,
+      borderLeft: `3px solid ${color}`,
+      padding: "14px 18px", flex: 1, minWidth: 160,
     }}>
-      <div style={{ fontSize:22, marginBottom:6 }}>{icon}</div>
-      <div style={{ fontSize:13, color:COLORS.muted, marginBottom:4 }}>{label}</div>
-      <div className="num" style={{ fontSize:26, fontWeight:700, color:COLORS.white }}>{value}</div>
-      {sub && <div style={{ fontSize:12, color:COLORS.muted, marginTop:2 }}>{sub}</div>}
+      <div style={{ fontSize: 11, color: COLORS.muted, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 700 }}>{label}</div>
+      <div className="num" style={{ fontSize: 22, fontWeight: 700, color: COLORS.text }}>{value}</div>
+      {sub && <div style={{ fontSize: 11, color: COLORS.muted, marginTop: 2 }}>{sub}</div>}
     </div>
   );
 }
@@ -93,135 +107,188 @@ function StatCard({ icon, label, value, sub, color="#4caf50" }) {
 function Modal({ title, onClose, children }) {
   return (
     <div style={{
-      position:"fixed", inset:0, background:"#00000099", zIndex:999,
-      display:"flex", alignItems:"center", justifyContent:"center", padding:16,
+      position: "fixed", inset: 0, background: "#00000066", zIndex: 999,
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
     }}>
       <div style={{
-        background:COLORS.card, border:`1px solid ${COLORS.border}`,
-        borderRadius:16, width:"100%", maxWidth:480, padding:28,
+        background: COLORS.white, border: `1px solid ${COLORS.border}`,
+        width: "100%", maxWidth: 480,
       }}>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
-          <span style={{ fontWeight:700, fontSize:16 }}>{title}</span>
-          <button onClick={onClose} style={{ background:"none", border:"none", color:COLORS.muted, fontSize:20, cursor:"pointer" }}>✕</button>
+        <div style={{
+          background: "#ffffff", borderBottom: `2px solid ${COLORS.border}`,
+          padding: "10px 16px", display: "flex", justifyContent: "space-between", alignItems: "center",
+        }}>
+          <span style={{ fontWeight: 700, fontSize: 14 }}>{title}</span>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: COLORS.muted, fontSize: 18, cursor: "pointer" }}>✕</button>
         </div>
-        {children}
+        <div style={{ padding: "18px 16px" }}>{children}</div>
       </div>
     </div>
   );
 }
 
-function Input({ label, ...props }) {
+function FInput({ label, ...props }) {
   return (
-    <div style={{ marginBottom:14 }}>
-      <label style={{ fontSize:12, color:COLORS.muted, display:"block", marginBottom:4 }}>{label}</label>
+    <div style={{ marginBottom: 12 }}>
+      <label style={{ fontSize: 11, color: COLORS.muted, display: "block", marginBottom: 3, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</label>
       <input {...props} style={{
-        width:"100%", background:COLORS.surface, border:`1px solid ${COLORS.border}`,
-        borderRadius:8, padding:"10px 12px", color:COLORS.text, fontSize:14,
+        width: "100%", background: COLORS.white, border: `1px solid ${COLORS.border}`,
+        padding: "7px 10px", color: COLORS.text, fontSize: 13,
+        fontFamily: "'Carlito','Calibri',Arial,sans-serif",
       }} />
     </div>
   );
 }
 
-function Select({ label, children, ...props }) {
+function FSelect({ label, children, ...props }) {
   return (
-    <div style={{ marginBottom:14 }}>
-      <label style={{ fontSize:12, color:COLORS.muted, display:"block", marginBottom:4 }}>{label}</label>
+    <div style={{ marginBottom: 12 }}>
+      <label style={{ fontSize: 11, color: COLORS.muted, display: "block", marginBottom: 3, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</label>
       <select {...props} style={{
-        width:"100%", background:COLORS.surface, border:`1px solid ${COLORS.border}`,
-        borderRadius:8, padding:"10px 12px", color:COLORS.text, fontSize:14,
-      }}>
-        {children}
-      </select>
+        width: "100%", background: COLORS.white, border: `1px solid ${COLORS.border}`,
+        padding: "7px 10px", color: COLORS.text, fontSize: 13,
+        fontFamily: "'Carlito','Calibri',Arial,sans-serif",
+      }}>{children}</select>
     </div>
   );
 }
 
-function Btn({ children, onClick, color=COLORS.accent, outline=false, style={} }) {
+function Btn({ children, onClick, variant = "default", style = {} }) {
+  const base = { cursor: "pointer", fontFamily: "'Carlito','Calibri',Arial,sans-serif", fontWeight: 700, fontSize: 13, padding: "7px 18px", border: "1px solid" };
+  const variants = {
+    default:  { background: COLORS.white,   borderColor: COLORS.border,  color: COLORS.text },
+    primary:  { background: COLORS.accent,  borderColor: COLORS.accent,  color: "#fff" },
+    warning:  { background: COLORS.gold,    borderColor: COLORS.gold,    color: "#fff" },
+    danger:   { background: "transparent",  borderColor: COLORS.red,     color: COLORS.red },
+    muted:    { background: "transparent",  borderColor: COLORS.border,  color: COLORS.muted },
+  };
+  return <button onClick={onClick} style={{ ...base, ...variants[variant], ...style }}>{children}</button>;
+}
+
+function FilterBtn({ label, active, onClick }) {
   return (
     <button onClick={onClick} style={{
-      background: outline ? "transparent" : color,
-      border: `1px solid ${color}`,
-      color: outline ? color : "#000",
-      fontWeight:700, fontFamily:"'Inter',sans-serif",
-      borderRadius:8, padding:"10px 20px", cursor:"pointer", fontSize:13,
-      ...style,
-    }}>{children}</button>
+      padding: "5px 12px", border: `1px solid ${active ? COLORS.accent : COLORS.border}`,
+      background: active ? COLORS.accent : COLORS.white,
+      color: active ? "#fff" : COLORS.muted,
+      cursor: "pointer", fontSize: 12, fontWeight: 600,
+      fontFamily: "'Carlito','Calibri',Arial,sans-serif",
+    }}>{label}</button>
+  );
+}
+
+function Table({ headers, children, empty }) {
+  return (
+    <div style={{ border: `1px solid ${COLORS.border}`, overflowX: "auto" }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <thead>
+          <tr style={{ background: COLORS.headerBg }}>
+            {headers.map((h, i) => (
+              <th key={i} style={{
+                padding: "8px 12px", fontWeight: 700, fontSize: 11,
+                textTransform: "uppercase", letterSpacing: 0.6,
+                color: COLORS.muted, textAlign: h.right ? "right" : "left",
+                borderBottom: `2px solid ${COLORS.border}`,
+                borderRight: i < headers.length - 1 ? `1px solid ${COLORS.border}` : "none",
+              }}>{h.label || h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+      {empty && <div style={{ padding: 24, textAlign: "center", color: COLORS.muted, fontSize: 13 }}>{empty}</div>}
+    </div>
+  );
+}
+
+function Td({ children, right, muted, bold, red }) {
+  return (
+    <td style={{
+      padding: "7px 12px", borderBottom: `1px solid ${COLORS.border}`,
+      textAlign: right ? "right" : "left",
+      color: red ? COLORS.red : muted ? COLORS.muted : COLORS.text,
+      fontWeight: bold ? 700 : 400,
+    }}>{children}</td>
+  );
+}
+
+function SectionTitle({ children }) {
+  return (
+    <div style={{
+      fontSize: 13, fontWeight: 700, color: COLORS.accent,
+      textTransform: "uppercase", letterSpacing: 0.8,
+      borderBottom: `2px solid ${COLORS.accent}`,
+      paddingBottom: 4, marginBottom: 14, display: "inline-block",
+    }}>{children}</div>
   );
 }
 
 // ─── PAGES ─────────────────────────────────────────────────────
+
 function Dashboard({ inventory, transactions }) {
   const lowStock = inventory.filter(i => i.qty <= i.minQty);
   const totalValue = inventory.reduce((s,i) => s + i.qty * i.price, 0);
-  const todaySales = transactions
-    .filter(t => t.type==="stock-out" && t.date===today())
-    .reduce((s,t) => s+t.total, 0);
-  const monthlySales = transactions
-    .filter(t => t.type==="stock-out" && t.date.startsWith(today().slice(0,7)))
-    .reduce((s,t) => s+t.total, 0);
-  const catTotals = CATS.map(cat => ({
-    cat,
-    value: inventory.filter(i=>i.category===cat).reduce((s,i)=>s+i.qty*i.price,0)
-  })).filter(c=>c.value>0);
+  const todaySales = transactions.filter(t => t.type==="stock-out" && t.date===today()).reduce((s,t) => s+t.total, 0);
+  const monthlySales = transactions.filter(t => t.type==="stock-out" && t.date.startsWith(today().slice(0,7))).reduce((s,t) => s+t.total, 0);
+  const catTotals = CATS.map(cat => ({ cat, value: inventory.filter(i=>i.category===cat).reduce((s,i)=>s+i.qty*i.price,0) })).filter(c=>c.value>0);
   const recentTx = [...transactions].sort((a,b)=>b.id-a.id).slice(0,5);
 
   return (
     <div>
-      <h2 style={{ fontWeight:800, fontSize:22, marginBottom:20, color:COLORS.white }}>📊 Dashboard</h2>
-      <div style={{ display:"flex", gap:14, flexWrap:"wrap", marginBottom:24 }}>
-        <StatCard icon="🐔" label="Total Stock Items" value={inventory.length} sub={`${lowStock.length} low stock`} />
-        <StatCard icon="💰" label="Inventory Value" value={fmt(totalValue)} sub="current stocks" color={COLORS.gold} />
-        <StatCard icon="📦" label="Today's Sales" value={fmt(todaySales)} sub="stock-out total" color={COLORS.accentLight} />
-        <StatCard icon="📈" label="Monthly Sales" value={fmt(monthlySales)} sub="this month" color="#42a5f5" />
+      <SectionTitle>Dashboard Summary</SectionTitle>
+      <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:16 }}>
+        <StatCard label="Total Stock Items" value={inventory.length} sub={`${lowStock.length} low stock`} color={COLORS.accent} />
+        <StatCard label="Inventory Value" value={fmt(totalValue)} sub="current stocks" color={COLORS.accentMid} />
+        <StatCard label="Today's Sales" value={fmt(todaySales)} sub="stock-out total" color="#0288d1" />
+        <StatCard label="Monthly Sales" value={fmt(monthlySales)} sub="this month" color="#0277bd" />
       </div>
+
       {lowStock.length > 0 && (
-        <div style={{
-          background:"#ef535018", border:"1px solid #ef535044",
-          borderRadius:12, padding:"14px 18px", marginBottom:24,
-        }}>
-          <div style={{ color:COLORS.red, fontWeight:700, marginBottom:8 }}>⚠️ Low Stock Alert ({lowStock.length} items)</div>
+        <div style={{ background: COLORS.redBg, border: `1px solid #f5c6c6`, padding: "10px 14px", marginBottom: 14 }}>
+          <div style={{ color: COLORS.red, fontWeight: 700, marginBottom: 4, fontSize: 13 }}>Low Stock Warning — {lowStock.length} item(s) below minimum</div>
           {lowStock.map(i => (
-            <div key={i.id} style={{ fontSize:13, color:COLORS.text, marginBottom:3 }}>
-              • {i.name} — <span className="num" style={{ color:COLORS.red }}>{i.qty} {i.unit}</span> (min: {i.minQty})
-            </div>
+            <div key={i.id} style={{ fontSize: 13, color: COLORS.text }}>• {i.name}: <span className="num" style={{ color: COLORS.red }}>{i.qty} {i.unit}</span> (min: {i.minQty})</div>
           ))}
         </div>
       )}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:20 }}>
-        <div style={{ background:COLORS.card, border:`1px solid ${COLORS.border}`, borderRadius:12, padding:20 }}>
-          <div style={{ fontWeight:700, marginBottom:14 }}>📂 Stock Value by Category</div>
-          {catTotals.map(c => {
-            const pct = Math.round(c.value / totalValue * 100);
-            return (
-              <div key={c.cat} style={{ marginBottom:12 }}>
-                <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
-                  <span>{c.cat}</span>
-                  <span className="num" style={{ color:COLORS.muted }}>{fmt(c.value)} ({pct}%)</span>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+        <div style={{ border: `1px solid ${COLORS.border}`, background: COLORS.white }}>
+          <div style={{ background: "#ffffff", borderBottom: `2px solid ${COLORS.border}`, padding: "8px 12px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.6, color: COLORS.muted }}>Stock Value by Category</div>
+          <div style={{ padding: "10px 14px" }}>
+            {catTotals.map(c => {
+              const pct = Math.round(c.value / totalValue * 100);
+              return (
+                <div key={c.cat} style={{ marginBottom: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 3 }}>
+                    <span>{c.cat}</span>
+                    <span className="num" style={{ color: COLORS.muted }}>{fmt(c.value)} ({pct}%)</span>
+                  </div>
+                  <div style={{ background: "#e0e0e0", height: 6 }}>
+                    <div style={{ background: COLORS.accent, width: `${pct}%`, height: 6 }} />
+                  </div>
                 </div>
-                <div style={{ background:COLORS.surface, borderRadius:4, height:6 }}>
-                  <div style={{ background:COLORS.accent, width:`${pct}%`, height:6, borderRadius:4 }} />
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-        <div style={{ background:COLORS.card, border:`1px solid ${COLORS.border}`, borderRadius:12, padding:20 }}>
-          <div style={{ fontWeight:700, marginBottom:14 }}>🕒 Recent Transactions</div>
-          {recentTx.map(tx => (
-            <div key={tx.id} style={{
-              display:"flex", justifyContent:"space-between", alignItems:"center",
-              padding:"8px 0", borderBottom:`1px solid ${COLORS.border}`, fontSize:13,
-            }}>
-              <div>
-                <div style={{ color:COLORS.white }}>{tx.itemName}</div>
-                <div style={{ color:COLORS.muted, fontSize:11 }}>{tx.date} · {tx.note}</div>
+
+        <div style={{ border: `1px solid ${COLORS.border}`, background: COLORS.white }}>
+          <div style={{ background: "#ffffff", borderBottom: `2px solid ${COLORS.border}`, padding: "8px 12px", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.6, color: COLORS.muted }}>Recent Transactions</div>
+          <div style={{ padding: "6px 14px" }}>
+            {recentTx.map(tx => (
+              <div key={tx.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: `1px solid ${COLORS.border}`, fontSize: 13 }}>
+                <div>
+                  <div style={{ fontWeight: 600 }}>{tx.itemName}</div>
+                  <div style={{ color: COLORS.muted, fontSize: 11 }}>{tx.date} · {tx.note}</div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <Badge label={tx.type==="stock-in"?"IN":"OUT"} />
+                  <div className="num" style={{ fontSize: 11, color: COLORS.muted, marginTop: 2 }}>qty: {tx.qty}</div>
+                </div>
               </div>
-              <div style={{ textAlign:"right" }}>
-                <Badge label={tx.type==="stock-in"?"IN":"OUT"} color={tx.type==="stock-in"?COLORS.accent:COLORS.gold} />
-                <div className="num" style={{ fontSize:12, color:COLORS.muted, marginTop:3 }}>qty: {tx.qty}</div>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -279,92 +346,80 @@ function InventoryPage({ inventory, setInventory, setTransactions }) {
 
   return (
     <div>
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
-        <h2 style={{ fontWeight:800, fontSize:22, color:COLORS.white }}>📦 Inventory</h2>
-        <Btn onClick={openAdd}>+ Add Item</Btn>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
+        <SectionTitle>Inventory</SectionTitle>
+        <Btn variant="primary" onClick={openAdd}>+ Add Item</Btn>
       </div>
-      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>
-        {["All",...CATS].map(c => (
-          <button key={c} onClick={() => setFilter(c)} style={{
-            background: filter===c ? COLORS.accent : "transparent",
-            border:`1px solid ${filter===c ? COLORS.accent : COLORS.border}`,
-            color: filter===c ? "#000" : COLORS.muted,
-            borderRadius:6, padding:"6px 14px", cursor:"pointer",
-            fontFamily:"'Inter',sans-serif", fontSize:12, fontWeight:600,
-          }}>{c}</button>
-        ))}
-        <input placeholder="Search item..." value={search} onChange={e => setSearch(e.target.value)} style={{
-          marginLeft:"auto", background:COLORS.surface, border:`1px solid ${COLORS.border}`,
-          borderRadius:8, padding:"6px 14px", color:COLORS.text, fontSize:13, fontFamily:"'Inter',sans-serif",
-        }} />
+
+      <div style={{ display:"flex", gap:4, flexWrap:"wrap", marginBottom:10, alignItems:"center" }}>
+        {["All",...CATS].map(c => <FilterBtn key={c} label={c} active={filter===c} onClick={() => setFilter(c)} />)}
+        <input
+          placeholder="Search item..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ marginLeft:"auto", border:`1px solid ${COLORS.border}`, padding:"5px 10px", fontSize:12, color:COLORS.text, fontFamily:"'Carlito','Calibri',Arial,sans-serif", width:180 }}
+        />
       </div>
-      <div style={{ background:COLORS.card, border:`1px solid ${COLORS.border}`, borderRadius:12, overflow:"hidden" }}>
-        <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
-          <thead>
-            <tr style={{ background:COLORS.surface, color:COLORS.muted, textAlign:"left" }}>
-              {["Category","Item","Unit","Qty","Min Qty","Unit Price","Status","Actions"].map(h => (
-                <th key={h} style={{ padding:"12px 16px", fontWeight:600, fontSize:11, letterSpacing:1 }}>{h}</th>
-              ))}
+
+      <Table
+        headers={["Category","Item Name","Unit",{label:"Qty",right:true},{label:"Min Qty",right:true},{label:"Unit Price",right:true},"Status","Actions"]}
+        empty={filtered.length===0 ? "No items found." : null}
+      >
+        {filtered.map((item, idx) => {
+          const low = item.qty <= item.minQty;
+          return (
+            <tr key={item.id} style={{ background: idx%2===0 ? COLORS.white : COLORS.rowAlt }}>
+              <Td>{item.category}</Td>
+              <Td bold>{item.name}</Td>
+              <Td muted>{item.unit}</Td>
+              <Td right red={low} bold>{item.qty}</Td>
+              <Td right muted>{item.minQty}</Td>
+              <Td right>{fmt(item.price)}</Td>
+              <td style={{ padding:"7px 12px", borderBottom:`1px solid ${COLORS.border}` }}>
+                <Badge label={low?"LOW STOCK":"OK"} />
+              </td>
+              <td style={{ padding:"7px 12px", borderBottom:`1px solid ${COLORS.border}`, whiteSpace:"nowrap" }}>
+                <div style={{ display:"flex", gap:4 }}>
+                  <Btn onClick={()=>openTx(item,"stock-in")} variant="primary" style={{ padding:"3px 8px", fontSize:11 }}>+IN</Btn>
+                  <Btn onClick={()=>openTx(item,"stock-out")} variant="warning" style={{ padding:"3px 8px", fontSize:11 }}>-OUT</Btn>
+                  <Btn onClick={()=>openEdit(item)} variant="muted" style={{ padding:"3px 8px", fontSize:11 }}>Edit</Btn>
+                  <Btn onClick={()=>deleteItem(item.id)} variant="danger" style={{ padding:"3px 8px", fontSize:11 }}>Delete</Btn>
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {filtered.map((item, idx) => {
-              const low = item.qty <= item.minQty;
-              return (
-                <tr key={item.id} style={{ borderTop:`1px solid ${COLORS.border}`, background: idx%2===0?"transparent":"#ffffff04" }}>
-                  <td style={{ padding:"12px 16px" }}><Badge label={item.category} color={COLORS.accent} /></td>
-                  <td style={{ padding:"12px 16px", color:COLORS.white, fontWeight:600 }}>{item.name}</td>
-                  <td style={{ padding:"12px 16px", color:COLORS.muted }}>{item.unit}</td>
-                  <td className="num" style={{ padding:"12px 16px", color: low ? COLORS.red : COLORS.text, fontWeight:700 }}>{item.qty}</td>
-                  <td className="num" style={{ padding:"12px 16px", color:COLORS.muted }}>{item.minQty}</td>
-                  <td className="num" style={{ padding:"12px 16px" }}>{fmt(item.price)}</td>
-                  <td style={{ padding:"12px 16px" }}><Badge label={low?"LOW STOCK":"OK"} color={low?COLORS.red:COLORS.accent} /></td>
-                  <td style={{ padding:"12px 16px" }}>
-                    <div style={{ display:"flex", gap:6 }}>
-                      <Btn onClick={()=>openTx(item,"stock-in")} color={COLORS.accent} style={{ padding:"5px 10px", fontSize:11 }}>+IN</Btn>
-                      <Btn onClick={()=>openTx(item,"stock-out")} color={COLORS.gold} style={{ padding:"5px 10px", fontSize:11, color:"#000" }}>−OUT</Btn>
-                      <Btn onClick={()=>openEdit(item)} outline color={COLORS.muted} style={{ padding:"5px 10px", fontSize:11 }}>✎</Btn>
-                      <Btn onClick={()=>deleteItem(item.id)} outline color={COLORS.red} style={{ padding:"5px 10px", fontSize:11 }}>✕</Btn>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {filtered.length===0 && <div style={{ padding:30, textAlign:"center", color:COLORS.muted }}>No items found.</div>}
-      </div>
+          );
+        })}
+      </Table>
 
       {(modal==="add"||modal==="edit") && (
         <Modal title={modal==="add"?"Add Inventory Item":"Edit Item"} onClose={()=>setModal(null)}>
-          <Select label="Category" value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>
+          <FSelect label="Category" value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>
             {CATS.map(c=><option key={c}>{c}</option>)}
-          </Select>
-          <Input label="Item Name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Broiler Chicken" />
-          <Input label="Unit" value={form.unit} onChange={e=>setForm({...form,unit:e.target.value})} placeholder="heads / trays / sacks ..." />
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:10 }}>
-            <Input label="Quantity" type="number" value={form.qty} onChange={e=>setForm({...form,qty:e.target.value})} />
-            <Input label="Min Qty" type="number" value={form.minQty} onChange={e=>setForm({...form,minQty:e.target.value})} />
-            <Input label="Unit Price (₱)" type="number" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} />
+          </FSelect>
+          <FInput label="Item Name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Broiler Chicken" />
+          <FInput label="Unit" value={form.unit} onChange={e=>setForm({...form,unit:e.target.value})} placeholder="heads / trays / sacks ..." />
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
+            <FInput label="Quantity" type="number" value={form.qty} onChange={e=>setForm({...form,qty:e.target.value})} />
+            <FInput label="Min Qty" type="number" value={form.minQty} onChange={e=>setForm({...form,minQty:e.target.value})} />
+            <FInput label="Unit Price (₱)" type="number" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} />
           </div>
-          <div style={{ display:"flex", justifyContent:"flex-end", gap:10, marginTop:8 }}>
-            <Btn outline color={COLORS.muted} onClick={()=>setModal(null)}>Cancel</Btn>
-            <Btn onClick={saveItem}>Save</Btn>
+          <div style={{ display:"flex", justifyContent:"flex-end", gap:8, marginTop:8 }}>
+            <Btn variant="muted" onClick={()=>setModal(null)}>Cancel</Btn>
+            <Btn variant="primary" onClick={saveItem}>Save</Btn>
           </div>
         </Modal>
       )}
 
       {(modal==="stock-in"||modal==="stock-out") && selected && (
-        <Modal title={modal==="stock-in"?"Stock In — "+selected.name:"Stock Out — "+selected.name} onClose={()=>setModal(null)}>
-          <div style={{ background:COLORS.surface, borderRadius:8, padding:"12px 14px", marginBottom:16, fontSize:13 }}>
-            <span style={{ color:COLORS.muted }}>Current stock: </span>
-            <span className="num" style={{ color:COLORS.white, fontWeight:700 }}>{selected.qty} {selected.unit}</span>
+        <Modal title={(modal==="stock-in"?"Stock In":"Stock Out")+" — "+selected.name} onClose={()=>setModal(null)}>
+          <div style={{ background: COLORS.accentLight, border:`1px solid #90caf9`, padding:"8px 12px", marginBottom:12, fontSize:13 }}>
+            Current stock: <strong>{selected.qty} {selected.unit}</strong>
           </div>
-          <Input label="Quantity" type="number" min="1" value={form.qty} onChange={e=>setForm({...form,qty:e.target.value})} />
-          <Input label="Note (optional)" value={form.note} onChange={e=>setForm({...form,note:e.target.value})} placeholder="e.g. Sold to market, delivery from supplier..." />
-          <div style={{ display:"flex", justifyContent:"flex-end", gap:10, marginTop:8 }}>
-            <Btn outline color={COLORS.muted} onClick={()=>setModal(null)}>Cancel</Btn>
-            <Btn onClick={doTransaction} color={modal==="stock-in"?COLORS.accent:COLORS.gold}>
+          <FInput label="Quantity" type="number" min="1" value={form.qty} onChange={e=>setForm({...form,qty:e.target.value})} />
+          <FInput label="Note (optional)" value={form.note} onChange={e=>setForm({...form,note:e.target.value})} placeholder="e.g. Sold to market, delivery from supplier..." />
+          <div style={{ display:"flex", justifyContent:"flex-end", gap:8, marginTop:8 }}>
+            <Btn variant="muted" onClick={()=>setModal(null)}>Cancel</Btn>
+            <Btn variant={modal==="stock-in"?"primary":"warning"} onClick={doTransaction}>
               Confirm {modal==="stock-in"?"Stock In":"Stock Out"}
             </Btn>
           </div>
@@ -380,65 +435,49 @@ function TransactionsPage({ transactions }) {
 
   const filtered = [...transactions]
     .sort((a,b)=>b.id-a.id)
-    .filter(t =>
-      (filter==="all" || t.type===filter) &&
-      t.itemName.toLowerCase().includes(search.toLowerCase())
-    );
+    .filter(t => (filter==="all" || t.type===filter) && t.itemName.toLowerCase().includes(search.toLowerCase()));
 
   const totalIn  = transactions.filter(t=>t.type==="stock-in").reduce((s,t)=>s+t.total,0);
   const totalOut = transactions.filter(t=>t.type==="stock-out").reduce((s,t)=>s+t.total,0);
 
   return (
     <div>
-      <h2 style={{ fontWeight:800, fontSize:22, color:COLORS.white, marginBottom:20 }}>🔄 Transactions</h2>
-      <div style={{ display:"flex", gap:14, flexWrap:"wrap", marginBottom:20 }}>
-        <StatCard icon="📥" label="Total Stock-In Value" value={fmt(totalIn)} color={COLORS.accent} />
-        <StatCard icon="📤" label="Total Sales Value" value={fmt(totalOut)} color={COLORS.gold} />
-        <StatCard icon="📋" label="Total Records" value={transactions.length} color="#42a5f5" />
+      <SectionTitle>Transactions</SectionTitle>
+      <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:14 }}>
+        <StatCard label="Total Stock-In Value" value={fmt(totalIn)} color={COLORS.accent} />
+        <StatCard label="Total Sales Value" value={fmt(totalOut)} color={COLORS.gold} />
+        <StatCard label="Total Records" value={transactions.length} color={COLORS.blue} />
       </div>
-      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:16 }}>
+      <div style={{ display:"flex", gap:4, flexWrap:"wrap", marginBottom:10, alignItems:"center" }}>
         {[["all","All"],["stock-in","Stock In"],["stock-out","Stock Out"]].map(([val,lab]) => (
-          <button key={val} onClick={()=>setFilter(val)} style={{
-            background: filter===val ? COLORS.accent : "transparent",
-            border:`1px solid ${filter===val ? COLORS.accent : COLORS.border}`,
-            color: filter===val ? "#000" : COLORS.muted,
-            borderRadius:6, padding:"6px 14px", cursor:"pointer",
-            fontFamily:"'Inter',sans-serif", fontSize:12, fontWeight:600,
-          }}>{lab}</button>
+          <FilterBtn key={val} label={lab} active={filter===val} onClick={() => setFilter(val)} />
         ))}
-        <input placeholder="Search item..." value={search} onChange={e=>setSearch(e.target.value)} style={{
-          marginLeft:"auto", background:COLORS.surface, border:`1px solid ${COLORS.border}`,
-          borderRadius:8, padding:"6px 14px", color:COLORS.text, fontSize:13, fontFamily:"'Inter',sans-serif",
-        }} />
+        <input
+          placeholder="Search item..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ marginLeft:"auto", border:`1px solid ${COLORS.border}`, padding:"5px 10px", fontSize:12, color:COLORS.text, fontFamily:"'Carlito','Calibri',Arial,sans-serif", width:180 }}
+        />
       </div>
-      <div style={{ background:COLORS.card, border:`1px solid ${COLORS.border}`, borderRadius:12, overflow:"hidden" }}>
-        <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
-          <thead>
-            <tr style={{ background:COLORS.surface, color:COLORS.muted }}>
-              {["#","Date","Type","Item","Qty","Unit Price","Total","Note"].map(h=>(
-                <th key={h} style={{ padding:"12px 16px", fontWeight:600, fontSize:11, letterSpacing:1, textAlign:"left" }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((tx,idx) => (
-              <tr key={tx.id} style={{ borderTop:`1px solid ${COLORS.border}`, background:idx%2===0?"transparent":"#ffffff04" }}>
-                <td className="num" style={{ padding:"12px 16px", color:COLORS.muted }}>{tx.id}</td>
-                <td className="num" style={{ padding:"12px 16px" }}>{tx.date}</td>
-                <td style={{ padding:"12px 16px" }}>
-                  <Badge label={tx.type==="stock-in"?"STOCK IN":"STOCK OUT"} color={tx.type==="stock-in"?COLORS.accent:COLORS.gold} />
-                </td>
-                <td style={{ padding:"12px 16px", color:COLORS.white, fontWeight:600 }}>{tx.itemName}</td>
-                <td className="num" style={{ padding:"12px 16px" }}>{tx.qty}</td>
-                <td className="num" style={{ padding:"12px 16px" }}>{fmt(tx.price)}</td>
-                <td className="num" style={{ padding:"12px 16px", fontWeight:700, color:COLORS.white }}>{fmt(tx.total)}</td>
-                <td style={{ padding:"12px 16px", color:COLORS.muted }}>{tx.note||"—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {filtered.length===0 && <div style={{ padding:30, textAlign:"center", color:COLORS.muted }}>No transactions found.</div>}
-      </div>
+      <Table
+        headers={["#","Date","Type","Item Name",{label:"Qty",right:true},{label:"Unit Price",right:true},{label:"Total",right:true},"Note"]}
+        empty={filtered.length===0 ? "No transactions found." : null}
+      >
+        {filtered.map((tx,idx) => (
+          <tr key={tx.id} style={{ background: idx%2===0 ? COLORS.white : COLORS.rowAlt }}>
+            <Td muted>{tx.id}</Td>
+            <Td>{tx.date}</Td>
+            <td style={{ padding:"7px 12px", borderBottom:`1px solid ${COLORS.border}` }}>
+              <Badge label={tx.type==="stock-in"?"STOCK IN":"STOCK OUT"} />
+            </td>
+            <Td bold>{tx.itemName}</Td>
+            <Td right>{tx.qty}</Td>
+            <Td right>{fmt(tx.price)}</Td>
+            <Td right bold>{fmt(tx.total)}</Td>
+            <Td muted>{tx.note||"—"}</Td>
+          </tr>
+        ))}
+      </Table>
     </div>
   );
 }
@@ -451,91 +490,83 @@ function ReportsPage({ inventory, transactions }) {
   const salesTotal = monthTx.filter(t=>t.type==="stock-out").reduce((s,t)=>s+t.total,0);
   const inTotal    = monthTx.filter(t=>t.type==="stock-in").reduce((s,t)=>s+t.total,0);
   const txCount    = monthTx.length;
-
   const byItem = {};
-  monthTx.filter(t=>t.type==="stock-out").forEach(t=>{
-    byItem[t.itemName] = (byItem[t.itemName]||0) + t.total;
-  });
+  monthTx.filter(t=>t.type==="stock-out").forEach(t=>{ byItem[t.itemName]=(byItem[t.itemName]||0)+t.total; });
   const topItems = Object.entries(byItem).sort((a,b)=>b[1]-a[1]);
   const totalInvValue = inventory.reduce((s,i)=>s+i.qty*i.price,0);
 
   return (
     <div>
-      <h2 style={{ fontWeight:800, fontSize:22, color:COLORS.white, marginBottom:20 }}>📑 Reports</h2>
-      <div style={{ display:"flex", gap:10, alignItems:"center", marginBottom:20 }}>
-        <span style={{ color:COLORS.muted, fontSize:13 }}>Select Month:</span>
-        <select value={month} onChange={e=>setMonth(e.target.value)} style={{
-          background:COLORS.surface, border:`1px solid ${COLORS.border}`,
-          borderRadius:8, padding:"8px 14px", color:COLORS.text, fontSize:13, fontFamily:"'Inter',sans-serif",
-        }}>
+      <SectionTitle>Reports</SectionTitle>
+      <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:14 }}>
+        <span style={{ fontSize:12, color:COLORS.muted, fontWeight:700, textTransform:"uppercase", letterSpacing:0.5 }}>Select Month:</span>
+        <select value={month} onChange={e=>setMonth(e.target.value)} style={{ border:`1px solid ${COLORS.border}`, padding:"6px 10px", fontSize:13, color:COLORS.text, fontFamily:"'Carlito','Calibri',Arial,sans-serif", background:COLORS.white }}>
           {months.map(m=><option key={m}>{m}</option>)}
         </select>
       </div>
-      <div style={{ display:"flex", gap:14, flexWrap:"wrap", marginBottom:24 }}>
-        <StatCard icon="📤" label="Sales (Stock-Out)" value={fmt(salesTotal)} color={COLORS.gold} />
-        <StatCard icon="📥" label="Purchases (Stock-In)" value={fmt(inTotal)} color={COLORS.accent} />
-        <StatCard icon="🧮" label="Total Transactions" value={txCount} color="#42a5f5" />
-        <StatCard icon="📦" label="Current Inventory Value" value={fmt(totalInvValue)} color={COLORS.accentLight} />
+
+      <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:16 }}>
+        <StatCard label="Sales (Stock-Out)" value={fmt(salesTotal)} color={COLORS.gold} />
+        <StatCard label="Purchases (Stock-In)" value={fmt(inTotal)} color={COLORS.accent} />
+        <StatCard label="Transactions" value={txCount} color={COLORS.blue} />
+        <StatCard label="Inventory Value" value={fmt(totalInvValue)} color={COLORS.accentMid} />
       </div>
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:20 }}>
-        <div style={{ background:COLORS.card, border:`1px solid ${COLORS.border}`, borderRadius:12, padding:20 }}>
-          <div style={{ fontWeight:700, marginBottom:14 }}>🏆 Top Selling Items ({month})</div>
-          {topItems.length===0 && <div style={{ color:COLORS.muted, fontSize:13 }}>No sales this month.</div>}
-          {topItems.map(([name,val],i)=>(
-            <div key={name} style={{ display:"flex", justifyContent:"space-between", padding:"8px 0", borderBottom:`1px solid ${COLORS.border}`, fontSize:13 }}>
-              <span style={{ color:COLORS.white }}>{i+1}. {name}</span>
-              <span className="num" style={{ color:COLORS.gold, fontWeight:700 }}>{fmt(val)}</span>
-            </div>
-          ))}
-        </div>
-        <div style={{ background:COLORS.card, border:`1px solid ${COLORS.border}`, borderRadius:12, padding:20 }}>
-          <div style={{ fontWeight:700, marginBottom:14 }}>📋 Current Stock Summary</div>
-          {CATS.map(cat=>{
-            const items = inventory.filter(i=>i.category===cat);
-            const val = items.reduce((s,i)=>s+i.qty*i.price,0);
-            const low = items.filter(i=>i.qty<=i.minQty).length;
-            return (
-              <div key={cat} style={{ display:"flex", justifyContent:"space-between", padding:"8px 0", borderBottom:`1px solid ${COLORS.border}`, fontSize:13 }}>
-                <span style={{ color:COLORS.white }}>{cat}</span>
-                <div style={{ display:"flex", gap:10, alignItems:"center" }}>
-                  {low>0 && <Badge label={`${low} low`} color={COLORS.red} />}
-                  <span className="num" style={{ color:COLORS.muted }}>{fmt(val)}</span>
-                </div>
+
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14, marginBottom:14 }}>
+        <div style={{ border:`1px solid ${COLORS.border}`, background:COLORS.white }}>
+          <div style={{ background: "#ffffff", borderBottom: `2px solid ${COLORS.border}`, padding:"8px 12px", fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:0.6, color:COLORS.muted }}>Top Selling Items — {month}</div>
+          <div style={{ padding:"8px 14px" }}>
+            {topItems.length===0 && <div style={{ color:COLORS.muted, fontSize:13, padding:"8px 0" }}>No sales this month.</div>}
+            {topItems.map(([name,val],i)=>(
+              <div key={name} style={{ display:"flex", justifyContent:"space-between", padding:"7px 0", borderBottom:`1px solid ${COLORS.border}`, fontSize:13 }}>
+                <span>{i+1}. {name}</span>
+                <span className="num" style={{ fontWeight:700, color:COLORS.accent }}>{fmt(val)}</span>
               </div>
-            );
-          })}
-          <div style={{ marginTop:12, display:"flex", justifyContent:"space-between", fontWeight:700, fontSize:14 }}>
-            <span>TOTAL</span>
-            <span className="num" style={{ color:COLORS.accent }}>{fmt(totalInvValue)}</span>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ border:`1px solid ${COLORS.border}`, background:COLORS.white }}>
+          <div style={{ background: "#ffffff", borderBottom: `2px solid ${COLORS.border}`, padding:"8px 12px", fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:0.6, color:COLORS.muted }}>Current Stock Summary</div>
+          <div style={{ padding:"8px 14px" }}>
+            {CATS.map(cat=>{
+              const items=inventory.filter(i=>i.category===cat);
+              const val=items.reduce((s,i)=>s+i.qty*i.price,0);
+              const low=items.filter(i=>i.qty<=i.minQty).length;
+              return (
+                <div key={cat} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"7px 0", borderBottom:`1px solid ${COLORS.border}`, fontSize:13 }}>
+                  <span>{cat}</span>
+                  <div style={{ display:"flex", gap:8, alignItems:"center" }}>
+                    {low>0 && <Badge label={`${low} low`} />}
+                    <span className="num" style={{ color:COLORS.muted }}>{fmt(val)}</span>
+                  </div>
+                </div>
+              );
+            })}
+            <div style={{ display:"flex", justifyContent:"space-between", padding:"8px 0", fontWeight:700, fontSize:14, borderTop:`2px solid ${COLORS.border}`, marginTop:2 }}>
+              <span>TOTAL</span>
+              <span className="num" style={{ color:COLORS.accent }}>{fmt(totalInvValue)}</span>
+            </div>
           </div>
         </div>
       </div>
-      <div style={{ background:COLORS.card, border:`1px solid ${COLORS.border}`, borderRadius:12, padding:20, marginTop:20 }}>
-        <div style={{ fontWeight:700, marginBottom:14 }}>📅 Transactions for {month}</div>
-        <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
-          <thead>
-            <tr style={{ color:COLORS.muted }}>
-              {["Date","Type","Item","Qty","Total","Note"].map(h=>(
-                <th key={h} style={{ padding:"8px 12px", fontWeight:600, fontSize:11, letterSpacing:1, textAlign:"left" }}>{h}</th>
-              ))}
+
+      <div style={{ border:`1px solid ${COLORS.border}`, background:COLORS.white }}>
+        <div style={{ background: "#ffffff", borderBottom: `2px solid ${COLORS.border}`, padding:"8px 12px", fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:0.6, color:COLORS.muted }}>Transaction Details — {month}</div>
+        <Table headers={["Date","Type","Item Name",{label:"Qty",right:true},{label:"Total",right:true},"Note"]} empty={monthTx.length===0?"No transactions for this month.":null}>
+          {monthTx.sort((a,b)=>a.date.localeCompare(b.date)).map((tx,idx)=>(
+            <tr key={tx.id} style={{ background: idx%2===0 ? COLORS.white : COLORS.rowAlt }}>
+              <Td>{tx.date}</Td>
+              <td style={{ padding:"7px 12px", borderBottom:`1px solid ${COLORS.border}` }}>
+                <Badge label={tx.type==="stock-in"?"IN":"OUT"} />
+              </td>
+              <Td bold>{tx.itemName}</Td>
+              <Td right>{tx.qty}</Td>
+              <Td right bold>{fmt(tx.total)}</Td>
+              <Td muted>{tx.note||"—"}</Td>
             </tr>
-          </thead>
-          <tbody>
-            {monthTx.sort((a,b)=>a.date.localeCompare(b.date)).map(tx=>(
-              <tr key={tx.id} style={{ borderTop:`1px solid ${COLORS.border}` }}>
-                <td className="num" style={{ padding:"8px 12px" }}>{tx.date}</td>
-                <td style={{ padding:"8px 12px" }}>
-                  <Badge label={tx.type==="stock-in"?"IN":"OUT"} color={tx.type==="stock-in"?COLORS.accent:COLORS.gold} />
-                </td>
-                <td style={{ padding:"8px 12px", color:COLORS.white }}>{tx.itemName}</td>
-                <td className="num" style={{ padding:"8px 12px" }}>{tx.qty}</td>
-                <td className="num" style={{ padding:"8px 12px", fontWeight:700 }}>{fmt(tx.total)}</td>
-                <td style={{ padding:"8px 12px", color:COLORS.muted }}>{tx.note||"—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {monthTx.length===0 && <div style={{ padding:20, textAlign:"center", color:COLORS.muted }}>No transactions for this month.</div>}
+          ))}
+        </Table>
       </div>
     </div>
   );
@@ -547,54 +578,55 @@ export default function App() {
   const [inventory, setInventory] = useState(() => loadStorage("jre_inventory", INIT_INVENTORY));
   const [transactions, setTransactions] = useState(() => loadStorage("jre_transactions", INIT_TRANSACTIONS));
 
-  // Auto-save to localStorage whenever inventory or transactions change
   useEffect(() => { saveStorage("jre_inventory", inventory); }, [inventory]);
   useEffect(() => { saveStorage("jre_transactions", transactions); }, [transactions]);
 
   const NAV = [
-    { id:"dashboard",    label:"Dashboard",    icon:"📊" },
-    { id:"inventory",    label:"Inventory",    icon:"📦" },
-    { id:"transactions", label:"Transactions", icon:"🔄" },
-    { id:"reports",      label:"Reports",      icon:"📑" },
+    { id:"dashboard",    label:"Dashboard"    },
+    { id:"inventory",    label:"Inventory"    },
+    { id:"transactions", label:"Transactions" },
+    { id:"reports",      label:"Reports"      },
   ];
 
   return (
     <>
       <style>{STYLE}</style>
       <div style={{ display:"flex", minHeight:"100vh" }}>
+        {/* Sidebar */}
         <div style={{
-          width:230, background:COLORS.surface, borderRight:`1px solid ${COLORS.border}`,
-          display:"flex", flexDirection:"column", padding:"24px 0",
+          width:220, background:"#ffffff", color:COLORS.text,
+          display:"flex", flexDirection:"column", padding:"0",
           position:"sticky", top:0, height:"100vh",
+          borderRight:`2px solid ${COLORS.border}`,
         }}>
-          <div style={{ padding:"0 20px 24px" }}>
-            <div style={{ fontSize:22, fontWeight:800, color:COLORS.accent, letterSpacing:-1 }}>🐔 JRE</div>
-            <div style={{ fontSize:11, color:COLORS.muted, letterSpacing:2, marginTop:2 }}>POULTRY IMS</div>
+          <div style={{ padding:"20px 18px 16px", borderBottom:`1px solid ${COLORS.border}` }}>
+            <div style={{ fontSize:16, fontWeight:700, letterSpacing:0.3, color:COLORS.accent }}>JRE Poultry Farm</div>
+            <div style={{ fontSize:11, color:COLORS.muted, marginTop:2, letterSpacing:1 }}>INVENTORY MANAGEMENT</div>
           </div>
-          <div style={{ height:1, background:COLORS.border, margin:"0 20px 20px" }} />
-          {NAV.map(n => (
-            <button key={n.id} onClick={()=>setPage(n.id)} style={{
-              display:"flex", alignItems:"center", gap:10,
-              background: page===n.id ? COLORS.card : "transparent",
-              border:"none",
-              borderLeft: page===n.id ? `3px solid ${COLORS.accent}` : "3px solid transparent",
-              color: page===n.id ? COLORS.white : COLORS.muted,
-              fontFamily:"'Inter',sans-serif", fontWeight: page===n.id ? 700 : 400,
-              padding:"12px 20px", cursor:"pointer", fontSize:14, width:"100%", textAlign:"left",
-              transition:"all 0.2s",
-            }}>
-              <span>{n.icon}</span>
-              <span>{n.label}</span>
-            </button>
-          ))}
-          <div style={{ marginTop:"auto", padding:"20px", fontSize:11, color:COLORS.muted, lineHeight:1.6 }}>
-            <div style={{ fontWeight:700, marginBottom:4, color:COLORS.text }}>JRE Poultry Farm</div>
-            <div>Inventory Management</div>
-            <div>System v1.0</div>
-            <div style={{ marginTop:8, color:COLORS.border }}>RTU CENG 2026</div>
+          <div style={{ flex:1, paddingTop:8 }}>
+            {NAV.map(n => (
+              <button key={n.id} onClick={()=>setPage(n.id)} style={{
+                display:"block", width:"100%", textAlign:"left",
+                background: page===n.id ? COLORS.accentLight : "transparent",
+                borderLeft: page===n.id ? `3px solid ${COLORS.accent}` : "3px solid transparent",
+                border:"none", borderLeft: page===n.id ? `3px solid ${COLORS.accent}` : "3px solid transparent",
+                color: page===n.id ? COLORS.accent : COLORS.muted,
+                fontFamily:"'Carlito','Calibri',Arial,sans-serif",
+                fontWeight: page===n.id ? 700 : 400,
+                padding:"11px 18px", cursor:"pointer", fontSize:14,
+              }}>
+                {n.label}
+              </button>
+            ))}
+          </div>
+          <div style={{ padding:"16px 18px", fontSize:11, color:COLORS.muted, lineHeight:1.7, borderTop:`1px solid ${COLORS.border}` }}>
+            <div>Inventory Management System v1.0</div>
+            <div>RTU CENG 2026</div>
           </div>
         </div>
-        <div style={{ flex:1, padding:32, overflowY:"auto" }}>
+
+        {/* Main Content */}
+        <div style={{ flex:1, padding:28, overflowY:"auto", background:"#ffffff" }}>
           {page==="dashboard"    && <Dashboard inventory={inventory} transactions={transactions} />}
           {page==="inventory"    && <InventoryPage inventory={inventory} setInventory={setInventory} setTransactions={setTransactions} />}
           {page==="transactions" && <TransactionsPage transactions={transactions} />}
