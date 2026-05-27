@@ -572,14 +572,192 @@ function ReportsPage({ inventory, transactions }) {
   );
 }
 
+// ─── USERS DATA ────────────────────────────────────────────────
+const INIT_USERS = [
+  { userId:"USR-001", username:"admin",     password:"admin123",   role:"Admin"     },
+  { userId:"USR-002", username:"owner",     password:"owner123",   role:"Owner"     },
+  { userId:"USR-003", username:"worker1",   password:"worker123",  role:"Worker"    },
+  { userId:"USR-004", username:"worker2",   password:"worker456",  role:"Worker"    },
+  { userId:"USR-005", username:"worker3",   password:"worker789",  role:"Worker"    },
+  { userId:"USR-006", username:"devteam",   password:"dev123",     role:"Developer" },
+];
+
+const ROLE_COLORS = {
+  Admin:     { bg:"#e3f2fd", color:"#1565c0", border:"#90caf9" },
+  Owner:     { bg:"#e8f5e9", color:"#2e7d32", border:"#a5d6a7" },
+  Worker:    { bg:"#fff8e1", color:"#f57f17", border:"#ffe082" },
+  Developer: { bg:"#f3e5f5", color:"#6a1b9a", border:"#ce93d8" },
+};
+
+// ─── LOGIN PAGE ────────────────────────────────────────────────
+function LoginPage({ onLogin }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError]       = useState("");
+  const [showPass, setShowPass] = useState(false);
+
+  const handleLogin = () => {
+    if (!username || !password) { setError("Please enter username and password."); return; }
+    const user = INIT_USERS.find(
+      u => u.username === username && u.password === password
+    );
+    if (user) {
+      setError("");
+      onLogin(user);
+    } else {
+      setError("Invalid username or password.");
+    }
+  };
+
+  return (
+    <div style={{
+      minHeight:"100vh", background:"#f0f4f8",
+      display:"flex", alignItems:"center", justifyContent:"center",
+      fontFamily:"'Carlito','Calibri',Arial,sans-serif",
+    }}>
+      <div style={{ width:"100%", maxWidth:400 }}>
+        {/* Logo / Header */}
+        <div style={{ textAlign:"center", marginBottom:28 }}>
+          <div style={{ fontSize:22, fontWeight:700, color:COLORS.accent, letterSpacing:0.3 }}>JRE Poultry Farm</div>
+          <div style={{ fontSize:12, color:COLORS.muted, marginTop:4, letterSpacing:1, textTransform:"uppercase" }}>Inventory Management System</div>
+        </div>
+
+        {/* Card */}
+        <div style={{ background:"#fff", border:`1px solid ${COLORS.border}`, padding:0 }}>
+          {/* Card header */}
+          <div style={{ background:COLORS.accent, padding:"14px 20px" }}>
+            <div style={{ fontSize:14, fontWeight:700, color:"#fff" }}>Sign In to Your Account</div>
+            <div style={{ fontSize:11, color:"#bbdefb", marginTop:2 }}>Enter your credentials to continue</div>
+          </div>
+
+          {/* Form */}
+          <div style={{ padding:"24px 20px" }}>
+            {/* User ID display (auto-fills after login attempt) */}
+            <div style={{ marginBottom:14 }}>
+              <label style={{ fontSize:11, fontWeight:700, color:COLORS.muted, display:"block", marginBottom:4, textTransform:"uppercase", letterSpacing:0.5 }}>User ID</label>
+              <input
+                value={
+                  INIT_USERS.find(u => u.username === username)?.userId || ""
+                }
+                readOnly
+                placeholder="Auto-filled"
+                style={{
+                  width:"100%", background:"#f6f8fa", border:`1px solid ${COLORS.border}`,
+                  padding:"8px 10px", fontSize:13, color:COLORS.muted,
+                  fontFamily:"'Carlito','Calibri',Arial,sans-serif",
+                }}
+              />
+            </div>
+
+            {/* Username */}
+            <div style={{ marginBottom:14 }}>
+              <label style={{ fontSize:11, fontWeight:700, color:COLORS.muted, display:"block", marginBottom:4, textTransform:"uppercase", letterSpacing:0.5 }}>Username</label>
+              <input
+                value={username}
+                onChange={e => { setUsername(e.target.value); setError(""); }}
+                onKeyDown={e => e.key==="Enter" && handleLogin()}
+                placeholder="Enter username"
+                autoFocus
+                style={{
+                  width:"100%", background:"#fff", border:`1px solid ${COLORS.border}`,
+                  padding:"8px 10px", fontSize:13, color:COLORS.text,
+                  fontFamily:"'Carlito','Calibri',Arial,sans-serif",
+                }}
+              />
+            </div>
+
+            {/* Password */}
+            <div style={{ marginBottom:14 }}>
+              <label style={{ fontSize:11, fontWeight:700, color:COLORS.muted, display:"block", marginBottom:4, textTransform:"uppercase", letterSpacing:0.5 }}>Password</label>
+              <div style={{ position:"relative" }}>
+                <input
+                  type={showPass ? "text" : "password"}
+                  value={password}
+                  onChange={e => { setPassword(e.target.value); setError(""); }}
+                  onKeyDown={e => e.key==="Enter" && handleLogin()}
+                  placeholder="Enter password"
+                  style={{
+                    width:"100%", background:"#fff", border:`1px solid ${COLORS.border}`,
+                    padding:"8px 36px 8px 10px", fontSize:13, color:COLORS.text,
+                    fontFamily:"'Carlito','Calibri',Arial,sans-serif",
+                  }}
+                />
+                <button
+                  onClick={() => setShowPass(!showPass)}
+                  style={{ position:"absolute", right:8, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:COLORS.muted, fontSize:13 }}
+                >{showPass ? "Hide" : "Show"}</button>
+              </div>
+            </div>
+
+            {/* Role display */}
+            <div style={{ marginBottom:18 }}>
+              <label style={{ fontSize:11, fontWeight:700, color:COLORS.muted, display:"block", marginBottom:4, textTransform:"uppercase", letterSpacing:0.5 }}>Role</label>
+              {(() => {
+                const u = INIT_USERS.find(usr => usr.username === username);
+                const rc = u ? ROLE_COLORS[u.role] : null;
+                return (
+                  <div style={{
+                    padding:"7px 10px", background: rc ? rc.bg : "#f6f8fa",
+                    border:`1px solid ${rc ? rc.border : COLORS.border}`,
+                    fontSize:13, color: rc ? rc.color : COLORS.muted,
+                    fontWeight: rc ? 700 : 400,
+                  }}>
+                    {u ? u.role : "—"}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Error */}
+            {error && (
+              <div style={{ background:COLORS.redBg, border:`1px solid #f5c6c6`, padding:"8px 10px", marginBottom:14, fontSize:12, color:COLORS.red, fontWeight:600 }}>
+                {error}
+              </div>
+            )}
+
+            {/* Login button */}
+            <button
+              onClick={handleLogin}
+              style={{
+                width:"100%", background:COLORS.accent, border:"none", color:"#fff",
+                padding:"10px", fontSize:14, fontWeight:700, cursor:"pointer",
+                fontFamily:"'Carlito','Calibri',Arial,sans-serif", letterSpacing:0.5,
+              }}
+            >Sign In</button>
+          </div>
+        </div>
+
+        <div style={{ textAlign:"center", marginTop:14, fontSize:11, color:COLORS.muted }}>RTU CENG 2026 · JRE Poultry IMS v1.0</div>
+      </div>
+    </div>
+  );
+}
+
 // ─── MAIN APP ──────────────────────────────────────────────────
 export default function App() {
   const [page, setPage] = useState("dashboard");
   const [inventory, setInventory] = useState(() => loadStorage("jre_inventory", INIT_INVENTORY));
   const [transactions, setTransactions] = useState(() => loadStorage("jre_transactions", INIT_TRANSACTIONS));
+  const [currentUser, setCurrentUser] = useState(() => loadStorage("jre_user", null));
 
   useEffect(() => { saveStorage("jre_inventory", inventory); }, [inventory]);
   useEffect(() => { saveStorage("jre_transactions", transactions); }, [transactions]);
+
+  const handleLogin = (user) => {
+    setCurrentUser(user);
+    saveStorage("jre_user", user);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    saveStorage("jre_user", null);
+    setPage("dashboard");
+  };
+
+  // Show login page if not logged in
+  if (!currentUser) return <LoginPage onLogin={handleLogin} />;
+
+  const rc = ROLE_COLORS[currentUser.role];
 
   const NAV = [
     { id:"dashboard",    label:"Dashboard"    },
@@ -619,7 +797,32 @@ export default function App() {
               </button>
             ))}
           </div>
-          <div style={{ padding:"16px 18px", fontSize:11, color:COLORS.muted, lineHeight:1.7, borderTop:`1px solid ${COLORS.border}` }}>
+
+          {/* User info + Logout at bottom */}
+          <div style={{ borderTop:`1px solid ${COLORS.border}` }}>
+            <div style={{ padding:"12px 18px 8px" }}>
+              <div style={{ fontSize:11, color:COLORS.muted, marginBottom:4, textTransform:"uppercase", letterSpacing:0.5, fontWeight:700 }}>Logged In As</div>
+              <div style={{ fontSize:13, fontWeight:700, color:COLORS.text }}>{currentUser.username}</div>
+              <div style={{ fontSize:11, color:COLORS.muted }}>{currentUser.userId}</div>
+              <span style={{
+                display:"inline-block", marginTop:5,
+                background:rc.bg, color:rc.color, border:`1px solid ${rc.border}`,
+                padding:"1px 8px", fontSize:10, fontWeight:700,
+              }}>{currentUser.role}</span>
+            </div>
+            <div style={{ padding:"0 18px 14px" }}>
+              <button
+                onClick={handleLogout}
+                style={{
+                  width:"100%", background:"transparent", border:`1px solid ${COLORS.border}`,
+                  color:COLORS.muted, padding:"6px 0", fontSize:12, cursor:"pointer",
+                  fontFamily:"'Carlito','Calibri',Arial,sans-serif", fontWeight:600,
+                }}
+              >Sign Out</button>
+            </div>
+          </div>
+
+          <div style={{ padding:"10px 18px", fontSize:11, color:COLORS.muted, lineHeight:1.7, borderTop:`1px solid ${COLORS.border}` }}>
             <div>Inventory Management System v1.0</div>
             <div>RTU CENG 2026</div>
           </div>
