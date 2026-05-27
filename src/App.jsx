@@ -691,7 +691,7 @@ function LoginPage({ onLogin }) {
             {/* Password */}
             <div style={{ marginBottom:14 }}>
               <label style={{ fontSize:11, fontWeight:700, color:COLORS.muted, display:"block", marginBottom:4, textTransform:"uppercase", letterSpacing:0.5 }}>Password</label>
-              <div style={{ position:"relative" }}>
+              <div style={{ display:"flex", border:`1px solid ${COLORS.border}`, background:"#fff" }}>
                 <input
                   type={showPass ? "text" : "password"}
                   value={password}
@@ -699,14 +699,19 @@ function LoginPage({ onLogin }) {
                   onKeyDown={e => e.key==="Enter" && handleLogin()}
                   placeholder="Enter password"
                   style={{
-                    width:"100%", background:"#fff", border:`1px solid ${COLORS.border}`,
-                    padding:"8px 36px 8px 10px", fontSize:13, color:COLORS.text,
-                    fontFamily:"'Carlito','Calibri',Arial,sans-serif",
+                    flex:1, background:"transparent", border:"none",
+                    padding:"8px 10px", fontSize:13, color:COLORS.text,
+                    fontFamily:"'Carlito','Calibri',Arial,sans-serif", outline:"none",
                   }}
                 />
                 <button
                   onClick={() => setShowPass(!showPass)}
-                  style={{ position:"absolute", right:8, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:COLORS.muted, fontSize:13 }}
+                  style={{
+                    background:"none", border:"none", borderLeft:`1px solid ${COLORS.border}`,
+                    cursor:"pointer", color:COLORS.muted, fontSize:12,
+                    padding:"0 12px", fontFamily:"'Carlito','Calibri',Arial,sans-serif",
+                    fontWeight:600, flexShrink:0,
+                  }}
                 >{showPass ? "Hide" : "Show"}</button>
               </div>
             </div>
