@@ -589,6 +589,28 @@ const ROLE_COLORS = {
   Developer: { bg:"#f3e5f5", color:"#6a1b9a", border:"#ce93d8" },
 };
 
+// ─── ROLE DISPLAY COMPONENT ───────────────────────────────────
+function RoleDisplay({ username }) {
+  const u = INIT_USERS.find(usr => usr.username === username);
+  const rc = u ? ROLE_COLORS[u.role] : null;
+  return (
+    <div style={{ marginBottom:18 }}>
+      <label style={{ fontSize:11, fontWeight:700, color:COLORS.muted, display:"block", marginBottom:4, textTransform:"uppercase", letterSpacing:0.5 }}>Role</label>
+      <div style={{
+        padding:"8px 10px",
+        background: rc ? rc.bg : "#f6f8fa",
+        border: `1px solid ${rc ? rc.border : COLORS.border}`,
+        fontSize:13,
+        color: rc ? rc.color : COLORS.muted,
+        fontWeight: rc ? 700 : 400,
+        minHeight: 36,
+      }}>
+        {u ? u.role : "—"}
+      </div>
+    </div>
+  );
+}
+
 // ─── LOGIN PAGE ────────────────────────────────────────────────
 function LoginPage({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -690,23 +712,7 @@ function LoginPage({ onLogin }) {
             </div>
 
             {/* Role display */}
-            <div style={{ marginBottom:18 }}>
-              <label style={{ fontSize:11, fontWeight:700, color:COLORS.muted, display:"block", marginBottom:4, textTransform:"uppercase", letterSpacing:0.5 }}>Role</label>
-              {(() => {
-                const u = INIT_USERS.find(usr => usr.username === username);
-                const rc = u ? ROLE_COLORS[u.role] : null;
-                return (
-                  <div style={{
-                    padding:"7px 10px", background: rc ? rc.bg : "#f6f8fa",
-                    border:`1px solid ${rc ? rc.border : COLORS.border}`,
-                    fontSize:13, color: rc ? rc.color : COLORS.muted,
-                    fontWeight: rc ? 700 : 400,
-                  }}>
-                    {u ? u.role : "—"}
-                  </div>
-                );
-              })()}
-            </div>
+            <RoleDisplay username={username} />
 
             {/* Error */}
             {error && (
